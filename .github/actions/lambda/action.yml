@@ -1,0 +1,24 @@
+name: "Lambda creation"
+description: "Aws resource creation Test"
+
+inputs:
+  tf_working_directory:
+    required: true
+    description: "working directory"
+runs:
+  using: "composite"
+  steps:      
+
+    - name: 'Terraform Plan'
+      id: tf-plan-lambda-new
+      shell: 'bash'   
+      run: | 
+        cd ${{ inputs.tf_working_directory}}
+        terraform plan -var-file=${{inputs.environment}}.tfvars
+    
+    - name: 'Terraform Apply'
+      id: tf-apply-lambda-new
+      shell: 'bash'   
+      run: | 
+        cd ${{ inputs.tf_working_directory}}
+        terraform apply -var-file=${{inputs.environment}}.tfvars 

@@ -1,0 +1,60 @@
+name: "TF Init"
+description: "TF Init"
+
+inputs:
+  aws-region:
+    required: false
+    description: "AWS Region"
+    default: "eu-west-1"
+  environment:
+    required: true
+    description: "environment name"
+  tfstate_key:
+    required: true
+    description: "bucket key name"
+  tf_working_directory:
+    required: true
+    description: "working directory"
+  tfstate_s3_role_to_assume:
+    required: true
+    description: "Role to assume"
+  tfstate_bucket:
+    required: true
+    description: "TF State Bucket name"
+
+
+runs:
+  using: "composite"
+  steps:  
+
+    - name: 'Terraform check TF key'
+      shell: 'bash'   
+      run: | 
+        echo 'tf key.......'
+        echo ${{inputs.tfstate_key}}
+
+    - name: Terraform Init
+      if: ${{ inputs.environment != 'prod'}}      
+      uses: easyjet-dev/reusable-workflows/.github/actions/terraform-init@v3.21.0
+      with:
+        tfstate_key: ${{inputs.tfstate_key}}
+        tf_working_directory: ${{inputs.tf_working_directory}}
+        tfstate_bucket: ${{inputs.tfstate_bucket}}
+        aws_region: ${{ inputs.aws-region }}
+        tfstate_s3_role_to_assume: ${{inputs.ROLE_TO_ASSUME_S3}}
+
+    - name: Terraform Init
+      if: ${{ inputs.environment == 'prod'}}
+      uses: easyjet-dev/reusable-workflows/.github/actions/terraform-init@v3.21.0
+      with:
+        tfstate_key: ${{inputs.tfstate_key}}
+        tf_working_directory: ${{inputs.tf_working_directory}}
+        tfstate_bucket: ${{inputs.tfstate_bucket}} 
+        aws_region: ${{ inputs.aws-region }}
+        tfstate_s3_role_to_assume: ${{inputs.ROLE_TO_ASSUME_S3}}
+
+    - name: 'Terraform validate'
+      shell: 'bash'   
+      run: | 
+        terraform validate
+        echo 'tf-init------------------'

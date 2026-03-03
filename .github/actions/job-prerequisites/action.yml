@@ -1,0 +1,46 @@
+name: "Login to AWS using OIDC assume role"
+description: "Login to AWS using OIDC assume role"
+
+inputs:
+  aws-region:
+    required: false
+    description: "AWS Region"
+    default: "eu-west-1"
+  role-to-assume:
+    required: true
+    description: "OIDC Role to assume"
+  role-session-name:
+    required: false
+    description: "Assigned role name"
+    default: 'temp-session-user'
+  gh-app-id:
+    required: true
+    description: "GitHub App ID"
+  gh-app-key:
+    required: true
+    description: "GitHub App Key"
+  envr:
+    required: true
+    description: "envr varialbe"
+
+runs:
+  using: "composite"
+  steps:  
+
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Replace git config
+      uses: easyjet-dev/reusable-workflows/.github/actions/git-config-replace-ssh-with-https@main
+      with:
+        gh_app_id: ${{ inputs.gh-app-id }}
+        gh_app_key: ${{ inputs.gh-app-key }} 
+
+    - name: Configure AWS Credentials
+      id: aws-oidc-login-cicd
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ inputs.role-to-assume }}
+        aws-region: ${{ inputs.aws-region }}
+        role-session-name: GitHubOIDC
+        role-skip-session-tagging: true

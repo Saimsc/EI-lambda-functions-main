@@ -1,0 +1,65 @@
+name : EI-Lambda
+
+on :
+    workflow_dispatch:
+        inputs:
+            environment:
+                description: "Select Environment to deploy"
+                required: true
+                type: choice
+                options:
+                    - dev
+                    - test
+                    - preprod
+                    - prod
+
+permissions:
+    id-token: write
+    contents: read
+    issues: write
+    checks: write
+    actions: read
+
+
+jobs:
+
+  lambda-creation:
+    name: lambda-creation
+    environment: ${{inputs.Environment}}
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: Check Ubuntu Version     
+      run: |
+          cat /etc/os-release
+
+    - name: Setup Terraform 
+      uses: hashicorp/setup-terraform@v3
+          
+    - name: Terraform Version      
+      run: |
+          terraform version
+
+    - name: Configure Prerequisites for the job 
+      uses: easyjet-dev/EI-lambda-functions/.github/actions/job-prerequisites@feature_5.0
+      with: 
+          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
+          gh-app-id: ${{ secrets.IAC_MODULES_GH_APP_ID }}
+          gh-app-key: ${{ secrets.IAC_MODULES_GH_APP_KEY }}     
+          envr: ${{inputs.Environment}}
+          aws-region: ${{vars.AWS_REGION}}
+
+    
+    - name: Initialize Terraform
+      uses: easyjet-dev/EI-lambda-functions/.github/actions/tf-init@feature_5.0
+      with: 
+          tf_working_directory: ${{vars.TF_WORKING_DIRECTORY_LAMBDA}}
+          tfstate_key: ${{vars.tfstate_key_lambda}}
+          environment: ${{inputs.Environment}}
+          
+    - name: Lambda-Creation
+      id: lambda-build
+      uses: easyjet-dev/EI-lambda-functions/.github/actions/lambda@feature_5.0
+      with:
+         tf_working_directory: ${{vars.TF_WORKING_DIRECTORY_LAMBDA}}
+         environment: ${{inputs.Environment}}
